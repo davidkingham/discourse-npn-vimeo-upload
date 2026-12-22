@@ -1,0 +1,25 @@
+name: Plugin Tests
+
+# The weekly run catches Discourse core changes that break this plugin even
+# when its own code is unchanged.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  ci:
+    uses: discourse/.github/.github/workflows/discourse-plugin.yml@v1
+    with:
+      # Discourse `tests-passed`, the branch the NPN forum runs.
+      core_ref: latest
+      # No Gemfile or package.json here for the linters to run from.
+      skip_linting: true

@@ -209,6 +209,17 @@ RSpec.describe NpnVimeoUpload::UploadsController do
       expect(response.body).not_to include(token)
     end
 
+    it "gives members a plain message when Vimeo can't be reached" do
+      stub_request(:post, "https://api.vimeo.com/me/videos").to_timeout
+      sign_in(member)
+      post "/npn-vimeo/uploads.json", params: { size: 100 }
+
+      expect(response.status).to eq(502)
+      expect(response.parsed_body["errors"].first).to eq(
+        I18n.t("npn_vimeo_upload.errors.vimeo_unreachable"),
+      )
+    end
+
     it "reports not configured without a token" do
       SiteSetting.npn_vimeo_upload_access_token = ""
       sign_in(member)
