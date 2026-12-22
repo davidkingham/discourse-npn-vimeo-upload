@@ -2,7 +2,7 @@
 
 # name: discourse-npn-vimeo-upload
 # about: Lets NPN members upload videos from the composer to NPN's Vimeo account. The Vimeo token stays on the server; browsers only get a one-time upload link per video. Based on Arkshine's modernized discourse-video-upload theme component.
-# version: 0.1.0
+# version: 0.1.1
 # authors: David Kingham
 # url: https://github.com/davidkingham/discourse-npn-vimeo-upload
 # license: MIT

@@ -60,22 +60,41 @@ module ::NpnVimeoUpload
 
     private
 
+    REQUEST_CLASSES = {
+      get: Net::HTTP::Get,
+      post: Net::HTTP::Post,
+      put: Net::HTTP::Put,
+      delete: Net::HTTP::Delete,
+    }.freeze
+
+    NETWORK_ERRORS = [
+      Timeout::Error,
+      SocketError,
+      SystemCallError,
+      IOError,
+      OpenSSL::SSL::SSLError,
+      Net::ProtocolError,
+      Net::HTTPBadResponse,
+    ].freeze
+
     def request(method, path, body: nil, query: nil)
-      response =
-        Excon.public_send(
-          method,
-          "#{BASE_URL}#{path}",
-          query: query,
-          body: body&.to_json,
-          headers: {
-            "Authorization" => "Bearer #{@token}",
-            "Accept" => ACCEPT,
-            "Content-Type" => "application/json",
-          },
-          connect_timeout: 10,
-          read_timeout: 30,
-          write_timeout: 30,
+      uri = URI("#{BASE_URL}#{path}")
+      uri.query = query.to_query if query
+
+      http_request =
+        REQUEST_CLASSES.fetch(method).new(
+          uri,
+          "Authorization" => "Bearer #{@token}",
+          "Accept" => ACCEPT,
+          "Content-Type" => "application/json",
         )
+      http_request.body = body.to_json if body
+
+      response =
+        FinalDestination::HTTP.start(uri.host, uri.port, use_ssl: true) do |http|
+          http.request(http_request)
+        end
+      status = response.code.to_i
 
       parsed =
         (
@@ -92,17 +111,17 @@ module ::NpnVimeoUpload
           end
         )
 
-      if response.status >= 400
+      if status >= 400
         raise Error.new(
                 parsed["developer_message"].presence || parsed["error"].presence ||
-                  "HTTP #{response.status}",
-                status: response.status,
+                  "HTTP #{status}",
+                status: status,
                 body: parsed,
               )
       end
 
       parsed
-    rescue Excon::Error => e
+    rescue *NETWORK_ERRORS => e
       raise Error.new(e.class.name, status: 0)
     end
   end
